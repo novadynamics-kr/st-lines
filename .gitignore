@@ -1,0 +1,29 @@
+# Rust build artifacts
+/target/
+/output/
+
+# Generated report files from st-lines
+/lines_*.csv
+/lines_*.txt
+/sample_data/report.txt
+
+# Local installer artifacts
+/rustup-init.exe
+
+# Editor settings
+/.vscode/
+/.idea/
+*.code-workspace
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.log
+*.tmp
+*.temp
+
+# Python cache used by quality scripts
+__pycache__/

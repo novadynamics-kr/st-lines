@@ -1,0 +1,8 @@
+PROGRAM TXT_INPUT
+VAR
+    value : INT;
+END_VAR
+
+(* comment only line *)
+value := 5;
+END_PROGRAM

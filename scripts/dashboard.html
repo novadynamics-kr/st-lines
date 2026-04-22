@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>__PROJECT_NAME__ Quality Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f3ea;
+    --surface: rgba(255, 255, 255, 0.86);
+    --surface-strong: #fffef9;
+    --ink: #1f2933;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.08);
+    --good: #2f855a;
+    --warn: #dd6b20;
+    --bad: #c53030;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.14);
+    --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at top left, rgba(15, 118, 110, 0.18), transparent 28%),
+      radial-gradient(circle at top right, rgba(245, 158, 11, 0.16), transparent 22%),
+      linear-gradient(180deg, #fdf8ef 0%, #f5efe3 100%);
+    min-height: 100vh;
+  }
+
+  .shell {
+    width: min(1400px, calc(100% - 32px));
+    margin: 24px auto 48px;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 2.1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .hero-panel,
+  .meta-panel,
+  .card,
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .hero-panel {
+    padding: 28px 30px;
+  }
+
+  .hero-panel h1 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  .hero-panel p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 68ch;
+    line-height: 1.7;
+  }
+
+  .meta-panel {
+    padding: 22px 24px;
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .meta-label {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .meta-value {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .card {
+    padding: 18px 20px;
+  }
+
+  .card-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .card-value {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .card-sub {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .good .card-value { color: var(--good); }
+  .warn .card-value { color: var(--warn); }
+  .bad .card-value { color: var(--bad); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
+  }
+
+  .stack {
+    display: grid;
+    gap: 16px;
+  }
+
+  .panel {
+    padding: 20px 22px 18px;
+  }
+
+  .panel h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .panel p.note {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .chart-wrap {
+    height: 340px;
+  }
+
+  .chart-wrap.tall {
+    height: 460px;
+  }
+
+  .mini-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .list-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: baseline;
+    padding: 12px 14px;
+    background: var(--surface-strong);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+
+  .list-item strong {
+    font-size: 14px;
+    word-break: break-word;
+  }
+
+  .list-item span {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .empty {
+    padding: 26px 18px;
+    border: 1px dashed rgba(47, 133, 90, 0.35);
+    background: rgba(47, 133, 90, 0.08);
+    border-radius: 18px;
+    color: var(--good);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(15, 118, 110, 0.18);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .links a:hover {
+    transform: translateY(-1px);
+  }
+
+  .footer-note {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1100px) {
+    .hero,
+    .grid,
+    .mini-grid,
+    .cards {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .shell {
+      width: min(100% - 20px, 1400px);
+      margin-top: 12px;
+    }
+
+    .hero-panel,
+    .meta-panel,
+    .card,
+    .panel {
+      border-radius: 20px;
+    }
+
+    .hero-panel {
+      padding: 24px 20px;
+    }
+
+    .panel,
+    .card,
+    .meta-panel {
+      padding-left: 18px;
+      padding-right: 18px;
+    }
+
+    .chart-wrap,
+    .chart-wrap.tall {
+      height: 320px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <section class="hero">
+    <div class="hero-panel">
+      <div class="meta-label">Code Quality Dashboard</div>
+      <h1>__PROJECT_NAME__</h1>
+      <p>
+        This dashboard tracks formatting, lints, tests, documentation coverage, and source file size
+        for the current Rust workspace. The page is generated with embedded JSON so it can be opened
+        directly from disk without a local web server.
+      </p>
+    </div>
+    <div class="meta-panel">
+      <div>
+        <div class="meta-label">Generated</div>
+        <div class="meta-value" id="generatedAt"></div>
+      </div>
+      <div>
+        <div class="meta-label">Project Path</div>
+        <div class="meta-value" id="projectPath"></div>
+      </div>
+      <div>
+        <div class="meta-label">Thresholds</div>
+        <div class="meta-value" id="thresholds"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cards" id="cards"></section>
+
+  <section class="grid">
+    <div class="stack">
+      <div class="panel">
+        <h2>Largest Rust Files</h2>
+        <p class="note">The chart highlights source files sorted by line count. The dashed guide marks the configured file-size threshold.</p>
+        <div class="chart-wrap tall"><canvas id="fileSizeChart"></canvas></div>
+      </div>
+
+      <div class="panel" id="trendPanel">
+        <h2>Quality Trend</h2>
+        <p class="note">This trend compares recent runs so regressions are easy to spot after new changes or refactors.</p>
+        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="mini-grid">
+        <div class="panel">
+          <h2>Documentation Coverage</h2>
+          <p class="note">Coverage is measured for non-test Rust functions with `///` documentation comments.</p>
+          <div class="chart-wrap"><canvas id="docsChart"></canvas></div>
+        </div>
+
+        <div class="panel">
+          <h2>Test Results</h2>
+          <p class="note">Counts are parsed from `cargo test` output and combined across all test targets.</p>
+          <div class="chart-wrap"><canvas id="testsChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Undocumented Functions</h2>
+        <p class="note">Missing entries below are candidates for new `///` documentation comments.</p>
+        <div id="missingDocs"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Artifacts</h2>
+        <p class="note">Detailed command output is stored alongside the generated dashboard for deeper inspection.</p>
+        <div class="links" id="artifactLinks"></div>
+        <div class="footer-note">Re-run the collector after code changes to refresh both the metrics JSON and the dashboard snapshot.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const metrics = __METRICS_JSON__;
+const historyEntries = __METRICS_HISTORY_JSON__;
+
+function classifyCard(type, value, extra = {}) {
+  switch (type) {
+    case "files":
+      return value === 0 ? "good" : value <= 1 ? "warn" : "bad";
+    case "rustfmt":
+      return value ? "good" : "bad";
+    case "clippy":
+      return value === 0 ? "good" : value <= 5 ? "warn" : "bad";
+    case "docs":
+      return value >= 100 ? "good" : value >= 80 ? "warn" : "bad";
+    case "tests":
+      return extra.failed === 0 ? "good" : "bad";
+    default:
+      return "good";
+  }
+}
+
+function renderCards() {
+  const threshold = metrics.thresholds.max_lines;
+  const overLimit = metrics.file_lines.filter(item => item.lines > threshold).length;
+  const testTotal = metrics.tests.passed + metrics.tests.failed + metrics.tests.ignored;
+  const cards = [
+    {
+      label: `Files > ${threshold} lines`,
+      value: String(overLimit),
+      sub: `${metrics.file_lines.length} Rust file(s) scanned`,
+      cls: classifyCard("files", overLimit),
+    },
+    {
+      label: "Rustfmt",
+      value: metrics.rustfmt.passed ? "PASS" : "FAIL",
+      sub: "cargo fmt --all --check",
+      cls: classifyCard("rustfmt", metrics.rustfmt.passed),
+    },
+    {
+      label: "Clippy warnings",
+      value: String(metrics.clippy.warnings),
+      sub: `exit code ${metrics.clippy.exit_code}`,
+      cls: classifyCard("clippy", metrics.clippy.warnings),
+    },
+    {
+      label: "Docs coverage",
+      value: `${metrics.documentation.coverage_percent}%`,
+      sub: `${metrics.documentation.documented_functions}/${metrics.documentation.total_functions} functions documented`,
+      cls: classifyCard("docs", metrics.documentation.coverage_percent),
+    },
+    {
+      label: "Tests",
+      value: `${metrics.tests.passed}/${testTotal || 0}`,
+      sub: `${metrics.tests.failed} failed, ${metrics.tests.ignored} ignored`,
+      cls: classifyCard("tests", metrics.tests.passed, { failed: metrics.tests.failed }),
+    }
+  ];
+
+  document.getElementById("cards").innerHTML = cards.map(card => `
+    <article class="card ${card.cls}">
+      <div class="card-label">${card.label}</div>
+      <div class="card-value">${card.value}</div>
+      <div class="card-sub">${card.sub}</div>
+    </article>
+  `).join("");
+}
+
+function renderMeta() {
+  document.getElementById("generatedAt").textContent = new Date(metrics.timestamp).toLocaleString();
+  document.getElementById("projectPath").textContent = metrics.project.path;
+  document.getElementById("thresholds").textContent = [
+    `max_lines=${metrics.thresholds.max_lines}`,
+    `warn_lines=${metrics.thresholds.warn_lines}`,
+    `target_doc_coverage=${metrics.thresholds.target_doc_coverage}%`
+  ].join("\n");
+}
+
+function renderFileSizeChart() {
+  const entries = metrics.file_lines.slice(0, 20);
+  const limit = metrics.thresholds.max_lines;
+  const ctx = document.getElementById("fileSizeChart");
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: entries.map(entry => entry.file),
+      datasets: [{
+        data: entries.map(entry => entry.lines),
+        backgroundColor: entries.map(entry => entry.lines > limit ? "#c53030" : "#0f766e"),
+        borderRadius: 10,
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      indexAxis: "y",
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw} lines`
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          grid: { color: "rgba(15,23,42,0.08)" }
+        },
+        y: {
+          ticks: { font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    },
+    plugins: [{
+      id: "limit-marker",
+      afterDraw(chart) {
+        const xScale = chart.scales.x;
+        const x = xScale.getPixelForValue(limit);
+        const { ctx, chartArea } = chart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = "#dd6b20";
+        ctx.lineWidth = 2;
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.fillStyle = "#dd6b20";
+        ctx.font = "12px IBM Plex Sans";
+        ctx.fillText(`${limit} lines`, x + 6, chartArea.top + 16);
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+function renderDocsChart() {
+  const ctx = document.getElementById("docsChart");
+  new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["Documented", "Undocumented"],
+      datasets: [{
+        data: [
+          metrics.documentation.documented_functions,
+          metrics.documentation.undocumented_functions
+        ],
+        backgroundColor: ["#2f855a", "#c53030"],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom" }
+      }
+    }
+  });
+}
+
+function renderTestsChart() {
+  const ctx = document.getElementById("testsChart");
+  new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["Passed", "Failed", "Ignored"],
+      datasets: [{
+        data: [metrics.tests.passed, metrics.tests.failed, metrics.tests.ignored],
+        backgroundColor: ["#2f855a", "#c53030", "#94a3b8"],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "bottom" }
+      }
+    }
+  });
+}
+
+function renderTrendChart() {
+  const panel = document.getElementById("trendPanel");
+  if (!historyEntries || historyEntries.length < 2) {
+    panel.innerHTML = `
+      <h2>Quality Trend</h2>
+      <div class="empty">Run the collector at least twice to unlock historical trend charts.</div>
+    `;
+    return;
+  }
+
+  const labels = historyEntries.map(entry => {
+    const date = new Date(entry.timestamp);
+    return `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  });
+
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Clippy warnings",
+          data: historyEntries.map(entry => entry.clippy_warnings),
+          borderColor: "#dd6b20",
+          backgroundColor: "rgba(221, 107, 32, 0.16)",
+          tension: 0.28,
+          yAxisID: "y"
+        },
+        {
+          label: "Undocumented functions",
+          data: historyEntries.map(entry => entry.undocumented_functions),
+          borderColor: "#c53030",
+          backgroundColor: "rgba(197, 48, 48, 0.16)",
+          tension: 0.28,
+          yAxisID: "y"
+        },
+        {
+          label: "Files over line limit",
+          data: historyEntries.map(entry => entry.files_over_limit),
+          borderColor: "#0f766e",
+          backgroundColor: "rgba(15, 118, 110, 0.16)",
+          tension: 0.28,
+          yAxisID: "y"
+        },
+        {
+          label: "Docs coverage %",
+          data: historyEntries.map(entry => entry.doc_coverage),
+          borderColor: "#1d4ed8",
+          backgroundColor: "rgba(29, 78, 216, 0.14)",
+          tension: 0.28,
+          yAxisID: "y1"
+        }
+      ]
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { position: "bottom" } },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: "rgba(15,23,42,0.08)" },
+          title: { display: true, text: "Count" }
+        },
+        y1: {
+          beginAtZero: true,
+          max: 100,
+          position: "right",
+          grid: { drawOnChartArea: false },
+          title: { display: true, text: "Coverage %" }
+        }
+      }
+    }
+  });
+}
+
+function renderMissingDocs() {
+  const container = document.getElementById("missingDocs");
+  const items = metrics.documentation.missing;
+  if (!items.length) {
+    container.innerHTML = `<div class="empty">All non-test Rust functions are documented.</div>`;
+    return;
+  }
+
+  container.innerHTML = `<div class="list">${items.slice(0, 20).map(item => `
+    <div class="list-item">
+      <strong>${item.name}</strong>
+      <span>${item.file}</span>
+      <span>line ${item.line}</span>
+    </div>
+  `).join("")}</div>`;
+}
+
+function renderArtifactLinks() {
+  const container = document.getElementById("artifactLinks");
+  const links = [
+    { label: "metrics.json", href: "metrics.json" },
+    { label: "metrics_history.json", href: "metrics_history.json" },
+    { label: "rustfmt log", href: metrics.logs.rustfmt },
+    { label: "clippy log", href: metrics.logs.clippy },
+    { label: "tests log", href: metrics.logs.tests },
+  ];
+
+  if (metrics.logs.coverage) {
+    links.push({ label: "coverage log", href: metrics.logs.coverage });
+  }
+
+  container.innerHTML = links.map(link => `
+    <a href="${link.href}" target="_blank" rel="noreferrer">${link.label}</a>
+  `).join("");
+}
+
+renderMeta();
+renderCards();
+renderFileSizeChart();
+renderDocsChart();
+renderTestsChart();
+renderTrendChart();
+renderMissingDocs();
+renderArtifactLinks();
+</script>
+</body>
+</html>
